@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Datasets (keep large raw data out of Git)
+ml/data/
+*.zip
+*.tar.gz
+
+# Local database & uploaded test images
+backend/*.db
+backend/*.sqlite3
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+kaggle.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

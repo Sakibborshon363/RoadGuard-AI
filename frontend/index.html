@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoadGuard AI — Smart Road Damage Reporting System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">RG</div>
+        <div>
+          <h1>RoadGuard AI</h1>
+          <p>CNN + ANN Smart Road Damage Reporting System</p>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-btn active" data-tab="report">Report &amp; AI Scan</button>
+        <button class="nav-btn" data-tab="map">Damage Map</button>
+        <button class="nav-btn" data-tab="track">Track &amp; Manage</button>
+        <button class="nav-btn" data-tab="model">CNN + ANN Model</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="System analytics">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Reports</span>
+        <strong class="kpi-value" id="kpi-total">0</strong>
+      </div>
+      <div class="kpi-card kpi-pothole">
+        <span class="kpi-label">Potholes</span>
+        <strong class="kpi-value" id="kpi-pothole">0</strong>
+      </div>
+      <div class="kpi-card kpi-crack">
+        <span class="kpi-label">Cracks</span>
+        <strong class="kpi-value" id="kpi-crack">0</strong>
+      </div>
+      <div class="kpi-card kpi-normal">
+        <span class="kpi-label">Normal Surface</span>
+        <strong class="kpi-value" id="kpi-normal">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Avg AI Confidence</span>
+        <strong class="kpi-value" id="kpi-confidence">—</strong>
+      </div>
+    </section>
+
+    <!-- TAB 1: Report Submission + Live AI Prediction -->
+    <section id="tab-report" class="tab-panel active">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Upload Road Photo &amp; AI Inspection</h2>
+            <span class="badge badge-info">ONNX CNN+ANN</span>
+          </div>
+          <form id="report-form">
+            <div class="upload-zone" id="upload-zone">
+              <input type="file" id="image-input" name="image" accept="image/*" required hidden />
+              <div id="upload-placeholder">
+                <div class="upload-icon">📷</div>
+                <p><strong>Click or drag &amp; drop</strong> a road surface photo</p>
+                <span class="muted">Supports JPG, PNG, WEBP up to 10 MB</span>
+              </div>
+              <img id="image-preview" class="hidden" alt="Selected road preview" />
+            </div>
+
+            <!-- Live AI Preview Box -->
+            <div id="ai-preview-box" class="ai-box hidden">
+              <div class="ai-box-top">
+                <div>
+                  <span class="muted small">Neural Network Prediction</span>
+                  <div class="ai-label-row">
+                    <strong id="ai-label">—</strong>
+                    <span id="ai-severity-badge" class="badge">—</span>
+                  </div>
+                </div>
+                <div class="ai-conf-block">
+                  <span class="muted small">Confidence</span>
+                  <strong id="ai-confidence">—</strong>
+                </div>
+              </div>
+              <div class="prob-bars">
+                <div class="prob-row">
+                  <span>Pothole</span>
+                  <div class="bar-track"><div id="bar-pothole" class="bar-fill fill-pothole"></div></div>
+                  <span id="pct-pothole">0%</span>
+                </div>
+                <div class="prob-row">
+                  <span>Crack</span>
+                  <div class="bar-track"><div id="bar-crack" class="bar-fill fill-crack"></div></div>
+                  <span id="pct-crack">0%</span>
+                </div>
+                <div class="prob-row">
+                  <span>Normal</span>
+                  <div class="bar-track"><div id="bar-normal" class="bar-fill fill-normal"></div></div>
+                  <span id="pct-normal">0%</span>
+                </div>
+              </div>
+              <p id="ai-recommendation" class="ai-rec"></p>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="title-input">Report Title</label>
+                <input id="title-input" name="title" type="text" placeholder="e.g. Pothole near Main Intersection" required />
+              </div>
+              <div class="field">
+                <label for="address-input">Street / Landmark Address</label>
+                <input id="address-input" name="address" type="text" placeholder="e.g. Mirpur-10 Circle, Dhaka" />
+              </div>
+              <div class="field">
+                <label for="name-input">Your Name</label>
+                <input id="name-input" name="reporter_name" type="text" placeholder="Citizen name (optional)" />
+              </div>
+              <div class="field">
+                <label for="contact-input">Phone / Email (optional)</label>
+                <input id="contact-input" name="reporter_contact" type="text" placeholder="For repair notifications" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="desc-input">Description</label>
+              <textarea id="desc-input" name="description" rows="2" placeholder="Describe lane position, depth, traffic hazard..."></textarea>
+            </div>
+
+            <div class="coords-row">
+              <div class="field">
+                <label for="lat-input">Latitude</label>
+                <input id="lat-input" name="latitude" type="number" step="any" value="23.8103" required />
+              </div>
+              <div class="field">
+                <label for="lng-input">Longitude</label>
+                <input id="lng-input" name="longitude" type="number" step="any" value="90.4125" required />
+              </div>
+              <button type="button" id="gps-btn" class="btn btn-secondary">📍 Use GPS</button>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-full">Submit Damage Report</button>
+          </form>
+
+          <div id="submit-success" class="alert-success hidden">
+            <strong>Report Submitted!</strong>
+            <p>Your tracking code: <code id="created-tracking-code"></code></p>
+            <button type="button" id="goto-track-btn" class="btn btn-secondary btn-sm">Track Status Now →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Pin Exact Damage Location</h2>
+            <span class="muted small">Click anywhere on the map</span>
+          </div>
+          <div id="picker-map" class="map-box"></div>
+          <p class="muted small mt-sm">Tip: Click on the map or use GPS to automatically update the latitude and longitude coordinates before submitting.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Interactive Live Map + Feed -->
+    <section id="tab-map" class="tab-panel">
+      <div class="card">
+        <div class="card-header wrap-gap">
+          <h2>Interactive Road Damage Map</h2>
+          <div class="filters-row">
+            <select id="filter-label">
+              <option value="All">All Classes</option>
+              <option value="Pothole">Pothole</option>
+              <option value="Crack">Crack</option>
+              <option value="Normal">Normal</option>
+            </select>
+            <select id="filter-status">
+              <option value="All">All Statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <input id="filter-search" type="search" placeholder="Search code, address, title..." />
+            <button id="refresh-map-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <span><i class="dot dot-pothole"></i> Pothole</span>
+          <span><i class="dot dot-crack"></i> Crack</span>
+          <span><i class="dot dot-normal"></i> Normal</span>
+        </div>
+
+        <div id="main-map" class="map-box map-tall"></div>
+      </div>
+
+      <div class="card mt-md">
+        <div class="card-header">
+          <h2>Recent Citizen Reports</h2>
+          <span id="reports-count" class="muted small">0 reports</span>
+        </div>
+        <div id="reports-grid" class="reports-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Complaint Status Tracking & Municipal Management -->
+    <section id="tab-track" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Track Complaint Status</h2>
+            <span class="muted small">Try: <code>RD-2026-DEMO01</code></span>
+          </div>
+          <form id="track-form" class="search-bar">
+            <input id="track-input" type="text" placeholder="Enter Tracking Code (e.g. RD-2026-DEMO01)" required />
+            <button type="submit" class="btn btn-primary">Track</button>
+          </form>
+
+          <div id="track-result" class="hidden mt-md">
+            <div class="track-summary">
+              <img id="track-img" src="" alt="Report thumbnail" />
+              <div>
+                <div class="badge-row">
+                  <span id="track-code-badge" class="badge badge-info"></span>
+                  <span id="track-label-badge" class="badge"></span>
+                  <span id="track-status-badge" class="badge"></span>
+                </div>
+                <h3 id="track-title" class="mt-xs"></h3>
+                <p id="track-address" class="muted small"></p>
+                <p id="track-confidence" class="small mt-xs"></p>
+              </div>
+            </div>
+
+            <h3 class="mt-md">Audit &amp; Repair Timeline</h3>
+            <ul id="track-timeline" class="timeline"></ul>
+          </div>
+          <p id="track-error" class="error-text hidden mt-sm"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Complaint Management (Engineer Panel)</h2>
+            <span class="badge badge-crack">Workflow</span>
+          </div>
+          <p class="muted small">Select any submitted report to update its municipal repair status and log inspection notes.</p>
+          <form id="admin-update-form" class="mt-sm">
+            <div class="field">
+              <label for="admin-report-select">Select Report</label>
+              <select id="admin-report-select" required></select>
+            </div>
+            <div class="field">
+              <label for="admin-status-select">New Status</label>
+              <select id="admin-status-select" required>
+                <option value="Submitted">Submitted</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="admin-by-input">Updated By</label>
+              <input id="admin-by-input" type="text" value="Municipal Engineer" />
+            </div>
+            <div class="field">
+              <label for="admin-note-input">Inspection / Repair Note</label>
+              <textarea id="admin-note-input" rows="3" placeholder="e.g. Asphalt patching team scheduled for tomorrow morning."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Update Complaint Status</button>
+          </form>
+          <p id="admin-msg" class="small mt-sm"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Deep Learning CNN + ANN Architecture & Metrics -->
+    <section id="tab-model" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Deep Learning Pipeline (CNN + ANN)</h2>
+            <span class="badge badge-info" id="model-arch-badge">CNN + ANN</span>
+          </div>
+          <div class="arch-flow">
+            <div class="arch-step">
+              <strong>1. Input Image Tensor</strong>
+              <span>128×128×3 RGB Road Patch (ImageNet Normalized)</span>
+            </div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-step">
+              <strong>2. CNN Spatial Feature Extractor</strong>
+              <span>Convolutional Layers + BatchNorm + ReLU + AdaptiveAvgPool</span>
+            </div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-step">
+              <strong>3. Multi-Layer ANN Classifier Head</strong>
+              <span>Dense(→256) → BN → ReLU → Dropout → Dense(128) → ReLU → Dense(3)</span>
+            </div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-step">
+              <strong>4. Softmax Output &amp; ONNX Runtime</strong>
+              <span>Classes: <code>Normal</code> | <code>Crack</code> | <code>Pothole</code></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Dataset &amp; Evaluation Metrics</h2>
+            <span class="muted small" id="model-dataset-source">Loading...</span>
+          </div>
+          <div class="metrics-summary" id="model-metrics-summary"></div>
+          <h3 class="mt-md">Per-Class Performance</h3>
+          <div id="model-class-table"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
